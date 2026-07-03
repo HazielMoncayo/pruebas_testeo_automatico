@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+    id 'net.serenity-bdd.serenity-gradle-plugin' version '5.3.9'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'net.serenity-bdd:serenity-core:5.3.9'
+    testImplementation 'net.serenity-bdd:serenity-cucumber:5.3.9'
+    testImplementation 'io.cucumber:cucumber-java:7.34.2'
+    testImplementation 'io.cucumber:cucumber-junit-platform-engine:7.34.2'
+    testImplementation 'org.junit.platform:junit-platform-suite:1.13.4'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+serenity {
+    outputDirectory = file("${projectDir}/target/site/serenity")
+}
+
+// Tarea para extraer recursos de Serenity
+task extractSerenityResources {
+    doLast {
+        def serenityDir = file("${projectDir}/target/site/serenity")
+        delete file("${serenityDir}/serenity-resources")
+
+        def resourceJar = configurations.testRuntimeClasspath.find {
+            it.name.contains('serenity-report-resources')
+        }
+
+        copy {
+            from(zipTree(resourceJar)) { include 'report-resources/**' }
+            into serenityDir
+            eachFile { it.path = it.path.replace('report-resources/', '') }
+            includeEmptyDirs = false
+        }
+    }
+}
+
+aggregate.finalizedBy extractSerenityResources
